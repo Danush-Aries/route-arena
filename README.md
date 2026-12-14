@@ -84,7 +84,8 @@ route-arena route "write a python function to reverse a linked list"
 route-arena arena "write a python function to reverse a linked list"
 ```
 
-Everything above works with **no API keys**. To go live, `cp .env.example .env`,
+Everything above works with **no API keys**. To go live, `python -m pip install -e ".[anthropic,openai]"
+cp .env.example .env`,
 add real keys, and export them — matching models then call the real APIs and the
 rest stay mocked.
 
@@ -191,8 +192,7 @@ route_arena/
 
 ```bash
 pip install -e ".[dev]"
-pytest -q          # 40 passing: scoring, 3 strategies, eval scorer,
-                   # Pareto dominance, and a CLI smoke test
+python -m pytest -q
 ```
 
 ## Regenerating the quality table
@@ -204,12 +204,17 @@ python -m route_arena.eval.harness   # deterministically rewrites eval/results.j
 ## Live mode (optional)
 
 ```bash
+python -m pip install -e ".[anthropic,openai]"
 cp .env.example .env         # add OPENAI_API_KEY and/or ANTHROPIC_API_KEY
 set -a && source .env && set +a
 route-arena arena "..."      # matching models now hit the real APIs
 ```
 
-No keys are ever committed — only `.env.example`. `.env` is gitignored.
+Keep credentials out of Git. Only `arena` calls providers. Each side shows
+the source of its response. Missing credentials, SDK errors and provider
+failures fall back to mock output. A mixed run combines live and mock
+responses. Cost and quality estimates still come from the offline model
+table. Avoid treating mock latencies or scores as production measurements.
 
 ---
 

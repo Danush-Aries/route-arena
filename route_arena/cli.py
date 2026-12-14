@@ -55,7 +55,7 @@ def _print(msg: str = "") -> None:
 
 
 def _mode_banner() -> str:
-    return "mock (offline, no API keys)" if is_mock_mode() else "live (API keys detected)"
+    return "mock (offline, no API keys)" if is_mock_mode() else "offline projection (API keys detected)"
 
 
 # --------------------------------------------------------------------------- #
@@ -106,7 +106,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     prompt = args.prompt
     category = router.route(prompt, strategy="balanced").category
 
-    _print(f"[bold]Prompt:[/bold] {prompt}")
+    _print(f"[bold]Prompt:[/bold] {_rich_escape(prompt)}")
     _print(f"[bold]Category:[/bold] [cyan]{category}[/cyan]   [dim]mode: {_mode_banner()}[/dim]\n")
 
     strategies = [args.strategy] if args.strategy else list(STRATEGIES)
@@ -199,7 +199,7 @@ def _print_side(label: str, result: ArenaResult) -> None:
     rq = "n/a" if side.realized_quality is None else f"{side.realized_quality:.2f}"
     _print(
         f"  [bold]Side {label}[/bold] [cyan]{d.strategy}[/cyan] -> "
-        f"[green]{d.chosen}[/green]"
+        f"[green]{d.chosen}[/green] ({side.completion.mode})"
     )
     _print(
         f"    projected: q={d.projected_quality:.0f}  ${d.projected_cost_usd:.5f}  "
@@ -214,7 +214,7 @@ def _print_side(label: str, result: ArenaResult) -> None:
 def cmd_arena(args: argparse.Namespace) -> int:
     result = run_arena(args.prompt, strategy_a=args.a, strategy_b=args.b)
     _print(f"[bold]Arena[/bold]  [dim]mode: {result.mode}[/dim]")
-    _print(f"[bold]Prompt:[/bold] {result.prompt}")
+    _print(f"[bold]Prompt:[/bold] {_rich_escape(result.prompt)}")
     _print(f"[bold]Category:[/bold] [cyan]{result.category}[/cyan]\n")
     _print_side("A", result)
     _print("")
