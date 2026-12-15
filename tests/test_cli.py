@@ -44,3 +44,35 @@ def test_cli_arena_custom_strategies(capsys):
     out = capsys.readouterr().out
     assert rc == 0
     assert "balanced" in out
+
+
+def test_literal_markup_in_prompt(capsys):
+    for cmd in ("route", "arena"):
+        assert main([cmd, "explain [/unknown]"]) == 0
+        assert "[/unknown]" in capsys.readouterr().out
+
+
+def test_key_does_not_imply_live_completion(monkeypatch):
+    from route_arena import providers
+    from route_arena.arena import run_arena
+
+    def unavailable(*args):
+        raise TimeoutError("provider unavailable")
+
+    monkeypatch.setattr(providers, "_complete_live", unavailable)
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-test")
+    result = run_arena("hello", "balanced", "balanced")
+    assert result.mode == "mock"
+    assert "tie" in result.verdict.lower()
+
+
+def test_mixed_completion_sources(monkeypatch):
+    from route_arena import arena
+    from route_arena.providers import Completion
+
+    modes = iter(("live", "mock"))
+    monkeypatch.setattr(arena, "complete", lambda model, *a, **kw:
+                        Completion(model, "sample", 100, next(modes)))
+    result = arena.run_arena("hello")
+    assert result.mode == "mixed"
