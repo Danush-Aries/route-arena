@@ -1,4 +1,4 @@
-# route-arena
+# Route Arena — Explainable LLM routing
 
 **A typed, dependency-light LLM router.** Given a prompt, route-arena picks the
 best model across a **cost / quality / latency Pareto frontier** — using three
@@ -17,8 +17,7 @@ route-arena bench       # see the leaderboard + routing benchmark
 ## Why this exists
 
 Serving every request with `gpt-4o` or `claude-sonnet` is simple but wasteful.
-Most prompts are handled just as well by a model that is **10–40x cheaper** and
-lower latency. A router turns "one model for everything" into "the right model
+For some tasks, a lower-cost or lower-latency model can be sufficient; the trade-off depends on measured quality and workload. A router turns "one model for everything" into "the right model
 per request", which is one of the highest-leverage cost levers in production
 LLM infra.
 
