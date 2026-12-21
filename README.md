@@ -46,7 +46,7 @@ harness. Prices are USD per 1M input/output tokens.
 | gpt-4o-mini   | 1344 | 1380          | 1468      | 1561       | 1438 | $0.15 / $0.60  |
 | llama-3-70b   | 1381 | 1360          | 1393      | 1561       | 1424 | $0.59 / $0.79  |
 
-### The Pareto frontier (cost vs quality)
+### Cost vs quality
 
 Higher and to the left is better. The **balanced** strategy only ever picks a
 model on the non-dominated frontier — never one that is strictly worse on every
@@ -54,15 +54,15 @@ axis.
 
 ```
  quality
-  1560 |  * claude-sonnet
+  1558 |                                        * claude-sonnet
        |
-  1520 |        * gpt-4o
+  1523 |                           * gpt-4o
        |
-  1445 |  * claude-haiku
-  1438 |     * gpt-4o-mini
-  1424 |  * llama-3-70b
+  1445 |             * claude-haiku
+  1438 |  * gpt-4o-mini
+  1424 |   * llama-3-70b
        +--------------------------------------------- cost ($/1M out)
-          0.6   0.8        4          10        15
+          0.6        4             10           15
        cheap  <----------------------------->  premium
 ```
 
@@ -83,9 +83,8 @@ route-arena route "write a python function to reverse a linked list"
 route-arena arena "write a python function to reverse a linked list"
 ```
 
-Everything above works with **no API keys**. To go live, `cp .env.example .env`,
-add real keys, and export them — matching models then call the real APIs and the
-rest stay mocked.
+Everything above works with **no API keys**. For live provider calls,
+see [Live mode](#live-mode-optional).
 
 ### `route` — what each strategy picks
 
@@ -108,9 +107,9 @@ Arena  mode: mock
 Prompt: write a python function to reverse a linked list
 Category: code
 
-  Side A balanced -> llama-3-70b
+  Side A balanced -> llama-3-70b (mock)
     projected: q=1381  $0.00028  900ms   realized: 900ms  score=n/a
-  Side B quality_first -> claude-sonnet
+  Side B quality_first -> claude-sonnet (mock)
     projected: q=1541  $0.00529  1600ms  realized: 1600ms  score=n/a
 
 Verdict: Tradeoff: Side B (claude-sonnet) buys +161 quality for +$0.00500
@@ -190,25 +189,29 @@ route_arena/
 
 ```bash
 pip install -e ".[dev]"
-pytest -q          # 40 passing: scoring, 3 strategies, eval scorer,
-                   # Pareto dominance, and a CLI smoke test
+python -m pytest -q
 ```
 
 ## Regenerating the quality table
 
 ```bash
-python -m route_arena.eval.harness   # deterministically rewrites eval/results.json
+python -m route_arena.eval.harness   # rewrites route_arena/eval/results.json
 ```
 
 ## Live mode (optional)
 
 ```bash
+python -m pip install -e ".[anthropic,openai]"
 cp .env.example .env         # add OPENAI_API_KEY and/or ANTHROPIC_API_KEY
 set -a && source .env && set +a
 route-arena arena "..."      # matching models now hit the real APIs
 ```
 
-No keys are ever committed — only `.env.example`. `.env` is gitignored.
+Keep credentials out of Git. Only `arena` calls providers. Each side shows
+the source of its response. Missing credentials, SDK errors and provider
+failures fall back to mock output. A mixed run combines live and mock
+responses. Cost and quality estimates still come from the offline model
+table. Avoid treating mock latencies or scores as production measurements.
 
 ---
 

@@ -18,50 +18,39 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - name: Install review tools
-        run: |
-          pip install -q ruff mypy bandit pytest
+        run: python -m pip install -q ruff mypy bandit -e '.[dev]'
       - name: Run linting
-        run: |
-          ruff check . --output-format=github || true
+        id: lint
+        run: ruff check . --output-format=github
       - name: Run type checking
-        run: |
-          mypy . --ignore-missing-imports || true
+        id: types
+        if: "!cancelled()"
+        run: mypy route_arena tests --ignore-missing-imports
       - name: Run security scan
-        run: |
-          bandit -r . -f json -o bandit-report.json || true
+        id: security
+        if: "!cancelled()"
+        run: bandit -r route_arena
       - name: Run tests
-        run: |
-          pytest -v --tb=short || true
+        id: tests
+        if: "!cancelled()"
+        run: python -m pytest -q --tb=short
       - name: Comment PR with results
-        if: github.event_name == 'pull_request'
+        if: >-
+          !cancelled() && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
         uses: actions/github-script@v7
         with:
           script: |
-            const fs = require('fs');
-            let body = '## 🤖 Code Review Results\n\n';
-            
-            try {
-              const ruff = fs.readFileSync('ruff-report.txt', 'utf8');
-              if (ruff.trim()) body += '### Ruff Lint\n```\n' + ruff + '\n```\n\n';
-            } catch {}
-            
-            try {
-              const mypy = fs.readFileSync('mypy-report.txt', 'utf8');
-              if (mypy.trim()) body += '### MyPy Types\n```\n' + mypy + '\n```\n\n';
-            } catch {}
-            
-            try {
-              const bandit = JSON.parse(fs.readFileSync('bandit-report.json', 'utf8'));
-              if (bandit.results?.length) {
-                body += '### Bandit Security\n';
-                bandit.results.slice(0, 10).forEach(r => {
-                  body += `- **${r.severity}**: ${r.issue_text} (${r.filename}:${r.line_number})\n`;
-                });
-                body += '\n';
-              }
-            } catch {}
-            
-            github.rest.issues.createComment({
+            const body = [
+              '## 🤖 Code Review Results',
+              '- Ruff: ${{ steps.lint.outcome }}',
+              '- MyPy: ${{ steps.types.outcome }}',
+              '- Bandit: ${{ steps.security.outcome }}',
+              '- Pytest: ${{ steps.tests.outcome }}',
+              '[View check logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})'
+            ].join('\n');
+            await github.rest.issues.createComment({
               issue_number: context.payload.pull_request.number,
               owner: context.repo.owner,
               repo: context.repo.repo,

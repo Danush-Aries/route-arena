@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from route_arena.models import CATEGORIES, all_models
+from route_arena.models import all_models
 from route_arena.router.policy import STRATEGIES, Router, load_quality_table
 
 

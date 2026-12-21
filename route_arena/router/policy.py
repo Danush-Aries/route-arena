@@ -11,12 +11,11 @@ Three strategies ship out of the box:
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable
 
-from route_arena.models import CATEGORIES, ModelSpec, all_models
+from route_arena.models import ModelSpec, all_models
 from route_arena.router.scoring import (
     Candidate,
     LatencyHistory,
@@ -32,7 +31,7 @@ _DEFAULT_QUALITY_PATH = Path(__file__).resolve().parent.parent / "eval" / "resul
 _NEUTRAL_QUALITY = 1000.0
 
 
-def load_quality_table(path: Optional[Path] = None) -> Dict[str, Dict[str, float]]:
+def load_quality_table(path: Path | None = None) -> dict[str, dict[str, float]]:
     """Load per-model, per-category quality (ELO) scores from results.json.
 
     Returns a mapping ``{model_name: {category: elo}}``. Missing files yield an
@@ -57,10 +56,10 @@ class RoutingDecision:
     projected_latency_ms: float
     projected_quality: float
     rationale: str
-    candidates: List[Candidate] = field(default_factory=list)
-    frontier: List[str] = field(default_factory=list)
+    candidates: list[Candidate] = field(default_factory=list)
+    frontier: list[str] = field(default_factory=list)
 
-    def as_dict(self) -> Dict[str, object]:
+    def as_dict(self) -> dict[str, object]:
         return {
             "strategy": self.strategy,
             "category": self.category,
@@ -75,10 +74,10 @@ class RoutingDecision:
 
 # A strategy picks one Candidate from the scored list. It may consult the
 # frontier (already computed) for Pareto-aware behaviour.
-Strategy = Callable[[List[Candidate], List[Candidate]], Candidate]
+Strategy = Callable[[list[Candidate], list[Candidate]], Candidate]
 
 
-def _cost_optimal(cands: List[Candidate], frontier: List[Candidate]) -> Candidate:
+def _cost_optimal(cands: list[Candidate], frontier: list[Candidate]) -> Candidate:
     """Cheapest model that clears a relative quality floor.
 
     The floor is 80% of the way from the worst to the best available quality,
@@ -92,7 +91,7 @@ def _cost_optimal(cands: List[Candidate], frontier: List[Candidate]) -> Candidat
     return min(eligible, key=lambda c: (c.cost_usd, -c.quality))
 
 
-def _quality_first(cands: List[Candidate], frontier: List[Candidate]) -> Candidate:
+def _quality_first(cands: list[Candidate], frontier: list[Candidate]) -> Candidate:
     """Highest quality; break ties by cheaper cost then lower latency."""
     return max(cands, key=lambda c: (c.quality, -c.cost_usd, -c.latency_ms))
 
@@ -110,7 +109,7 @@ def _weighted_score(c: Candidate) -> float:
     )
 
 
-def _balanced(cands: List[Candidate], frontier: List[Candidate]) -> Candidate:
+def _balanced(cands: list[Candidate], frontier: list[Candidate]) -> Candidate:
     """Weighted Pareto: choose the frontier model with the best weighted blend.
 
     Restricting the choice to the Pareto frontier guarantees we never pick a
@@ -120,7 +119,7 @@ def _balanced(cands: List[Candidate], frontier: List[Candidate]) -> Candidate:
     return max(pool, key=_weighted_score)
 
 
-STRATEGIES: Dict[str, Strategy] = {
+STRATEGIES: dict[str, Strategy] = {
     "cost_optimal": _cost_optimal,
     "quality_first": _quality_first,
     "balanced": _balanced,
@@ -132,9 +131,9 @@ class Router:
 
     def __init__(
         self,
-        quality_table: Optional[Dict[str, Dict[str, float]]] = None,
-        latency_history: Optional[LatencyHistory] = None,
-        models: Optional[List[ModelSpec]] = None,
+        quality_table: dict[str, dict[str, float]] | None = None,
+        latency_history: LatencyHistory | None = None,
+        models: list[ModelSpec] | None = None,
     ) -> None:
         self.quality_table = (
             quality_table if quality_table is not None else load_quality_table()
@@ -147,9 +146,9 @@ class Router:
         return self.quality_table.get(model, {}).get(category, _NEUTRAL_QUALITY)
 
     # -- candidate construction ------------------------------------------- #
-    def build_candidates(self, prompt: str, category: str) -> List[Candidate]:
+    def build_candidates(self, prompt: str, category: str) -> list[Candidate]:
         input_tokens, output_tokens = estimate_tokens(prompt, category)
-        candidates: List[Candidate] = []
+        candidates: list[Candidate] = []
         for spec in self.models:
             candidates.append(
                 Candidate(
@@ -190,8 +189,8 @@ class Router:
     def _explain(
         strategy: str,
         chosen: Candidate,
-        cands: List[Candidate],
-        frontier: List[Candidate],
+        cands: list[Candidate],
+        frontier: list[Candidate],
     ) -> str:
         cheapest = min(cands, key=lambda c: c.cost_usd).name
         best_q = max(cands, key=lambda c: c.quality).name

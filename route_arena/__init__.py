@@ -15,6 +15,6 @@ __all__ = [
     "ModelSpec",
     "Router",
     "RoutingDecision",
-    "classify_prompt",
     "__version__",
+    "classify_prompt",
 ]

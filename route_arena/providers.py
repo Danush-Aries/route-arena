@@ -7,10 +7,10 @@ the live API (the SDKs are optional extras and imported lazily).
 
 from __future__ import annotations
 
+import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 from route_arena.eval.prompts import EVAL_SET
 from route_arena.mock import canned_response, mock_response
@@ -50,7 +50,7 @@ def is_mock_mode() -> bool:
     return not (os.getenv("OPENAI_API_KEY") or os.getenv("ANTHROPIC_API_KEY"))
 
 
-def complete(model: str, prompt: str, category: Optional[str] = None) -> Completion:
+def complete(model: str, prompt: str, category: str | None = None) -> Completion:
     """Return a completion for `prompt` from `model`.
 
     Uses the live provider when its API key is set and an SDK is importable;
@@ -62,9 +62,11 @@ def complete(model: str, prompt: str, category: Optional[str] = None) -> Complet
     if _live_available(spec.provider) and model in _LIVE_MODEL_IDS:
         try:
             return _complete_live(spec.provider, model, prompt)
-        except Exception:
-            # Fall back to mock on any live failure so a demo never crashes.
-            pass
+        except Exception as exc:  # noqa: BLE001 - any SDK failure should fall back to mock
+            # Never log the provider payload, which may contain credentials.
+            logging.getLogger(__name__).debug(
+                "Using mock for %s after %s", model, type(exc).__name__
+            )
 
     start = time.perf_counter()
     reference = _REFERENCE_BY_PROMPT.get(prompt)

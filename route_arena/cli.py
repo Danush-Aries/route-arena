@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import List, Optional
 
 from route_arena import __version__
 from route_arena.arena import ArenaResult, run_arena
@@ -30,32 +29,28 @@ from route_arena.router.policy import STRATEGIES, Router, RoutingDecision
 # --------------------------------------------------------------------------- #
 try:  # pragma: no cover - presence depends on the environment
     from rich.console import Console
-    from rich.markup import escape as _rich_escape
     from rich.table import Table
+    from rich.text import Text
 
-    _RICH = True
-    _console = Console()
-except Exception:  # pragma: no cover
-    _RICH = False
+    _console: Console | None = Console()
+except ImportError:  # pragma: no cover
     _console = None
 
-    def _rich_escape(text: str) -> str:
-        return text
 
-
-def _print(msg: str = "") -> None:
-    if _RICH:
-        _console.print(msg)
+def _print(msg: str = "", *, literal: str = "") -> None:
+    """Render CLI markup without interpreting prompt or completion text."""
+    if _console is not None:
+        _console.print(Text.from_markup(msg).append(literal))
     else:
         # Strip the handful of rich markup tags we use for the plain path.
         for tag in ("[bold]", "[/bold]", "[cyan]", "[/cyan]", "[green]",
                     "[/green]", "[dim]", "[/dim]", "[yellow]", "[/yellow]"):
             msg = msg.replace(tag, "")
-        print(msg)
+        print(msg + literal)
 
 
 def _mode_banner() -> str:
-    return "mock (offline, no API keys)" if is_mock_mode() else "live (API keys detected)"
+    return "mock (offline, no API keys)" if is_mock_mode() else "offline projection (API keys detected)"
 
 
 # --------------------------------------------------------------------------- #
@@ -63,8 +58,8 @@ def _mode_banner() -> str:
 # --------------------------------------------------------------------------- #
 
 
-def _render_table(title: str, columns: List[str], rows: List[List[str]]) -> None:
-    if _RICH:
+def _render_table(title: str, columns: list[str], rows: list[list[str]]) -> None:
+    if _console is not None:
         table = Table(title=title, title_style="bold cyan", header_style="bold")
         for col in columns:
             table.add_column(col)
@@ -106,7 +101,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     prompt = args.prompt
     category = router.route(prompt, strategy="balanced").category
 
-    _print(f"[bold]Prompt:[/bold] {prompt}")
+    _print("[bold]Prompt:[/bold] ", literal=prompt)
     _print(f"[bold]Category:[/bold] [cyan]{category}[/cyan]   [dim]mode: {_mode_banner()}[/dim]\n")
 
     strategies = [args.strategy] if args.strategy else list(STRATEGIES)
@@ -128,7 +123,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
     router = Router()
 
     # 1) Quality leaderboard from the offline eval (results.json).
-    rows: List[List[str]] = []
+    rows: list[list[str]] = []
     for spec in all_models():
         cells = [spec.name]
         cats = [router.quality_for(spec.name, c) for c in CATEGORIES]
@@ -145,7 +140,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
     # 2) Routing benchmark: what each strategy picks across sample prompts.
     sample_prompts = _bench_prompts()
-    brows: List[List[str]] = []
+    brows: list[list[str]] = []
     for prompt in sample_prompts:
         category = router.route(prompt, strategy="balanced").category
         cells = [_truncate(prompt, 34), category]
@@ -177,9 +172,9 @@ def cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
-def _bench_prompts() -> List[str]:
+def _bench_prompts() -> list[str]:
     """One representative prompt per category from the eval set."""
-    picked: List[str] = []
+    picked: list[str] = []
     seen: set = set()
     for item in EVAL_SET:
         if item.category not in seen:
@@ -199,28 +194,26 @@ def _print_side(label: str, result: ArenaResult) -> None:
     rq = "n/a" if side.realized_quality is None else f"{side.realized_quality:.2f}"
     _print(
         f"  [bold]Side {label}[/bold] [cyan]{d.strategy}[/cyan] -> "
-        f"[green]{d.chosen}[/green]"
+        f"[green]{d.chosen}[/green] ({side.completion.mode})"
     )
     _print(
         f"    projected: q={d.projected_quality:.0f}  ${d.projected_cost_usd:.5f}  "
         f"{d.projected_latency_ms:.0f}ms   [dim]realized: {side.completion.latency_ms:.0f}ms  "
         f"score={rq}[/dim]"
     )
-    preview = side.completion.text.strip().splitlines()
-    head = preview[0] if preview else ""
-    _print(f"    [dim]response: {_rich_escape(_truncate(head, 70))}[/dim]")
+    _print("    [dim]response:[/dim] ", literal=_truncate(side.completion.text, 70))
 
 
 def cmd_arena(args: argparse.Namespace) -> int:
     result = run_arena(args.prompt, strategy_a=args.a, strategy_b=args.b)
     _print(f"[bold]Arena[/bold]  [dim]mode: {result.mode}[/dim]")
-    _print(f"[bold]Prompt:[/bold] {result.prompt}")
+    _print("[bold]Prompt:[/bold] ", literal=result.prompt)
     _print(f"[bold]Category:[/bold] [cyan]{result.category}[/cyan]\n")
     _print_side("A", result)
     _print("")
     _print_side("B", result)
     _print(f"\n[bold yellow]Verdict:[/bold yellow] {result.verdict}"
-           if _RICH else f"\nVerdict: {result.verdict}")
+           if _console is not None else f"\nVerdict: {result.verdict}")
     return 0
 
 
@@ -264,7 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     return args.func(args)

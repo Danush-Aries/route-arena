@@ -16,13 +16,12 @@ from __future__ import annotations
 
 import hashlib
 import random
-from typing import Dict
 
 # skill[model][category] in [0,1]: probability a given reference token survives
 # the mock model's (imperfect) reproduction. Loosely reflects public leaderboard
 # intuition: frontier models score high everywhere; small/cheap models trade
 # quality for price.
-SKILL: Dict[str, Dict[str, float]] = {
+SKILL: dict[str, dict[str, float]] = {
     "gpt-4o":        {"code": 0.92, "summarization": 0.90, "reasoning": 0.91, "extraction": 0.93},
     "claude-sonnet": {"code": 0.93, "summarization": 0.89, "reasoning": 0.94, "extraction": 0.90},
     "gpt-4o-mini":   {"code": 0.74, "summarization": 0.80, "reasoning": 0.70, "extraction": 0.83},
@@ -45,7 +44,8 @@ def mock_response(model: str, category: str, prompt: str, reference: str) -> str
     skill bar, may reproduce it verbatim), yielding higher scorer output.
     """
     skill = SKILL.get(model, {}).get(category, _DEFAULT_SKILL)
-    rng = random.Random(_seed(model, prompt))
+    # Seeded for reproducible simulation, not for secrets.
+    rng = random.Random(_seed(model, prompt))  # nosec B311
 
     # Strong models occasionally nail the answer exactly.
     if skill >= 0.90 and rng.random() < (skill - 0.5):
@@ -68,7 +68,7 @@ def mock_response(model: str, category: str, prompt: str, reference: str) -> str
 
 # A tiny library of plausible canned answers keyed by category, so `arena` can
 # show a response even for free-form prompts in offline mode.
-_CANNED: Dict[str, str] = {
+_CANNED: dict[str, str] = {
     "code": (
         "def solution(*args, **kwargs):\n"
         "    # offline mock: representative implementation\n"

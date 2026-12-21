@@ -1,6 +1,6 @@
 """Routing engine: prompt classification, scoring, Pareto logic, strategies."""
 
-from route_arena.router.policy import Router, RoutingDecision, STRATEGIES
+from route_arena.router.policy import STRATEGIES, Router, RoutingDecision
 from route_arena.router.scoring import (
     Candidate,
     LatencyHistory,
@@ -10,11 +10,11 @@ from route_arena.router.scoring import (
 )
 
 __all__ = [
-    "Router",
-    "RoutingDecision",
     "STRATEGIES",
     "Candidate",
     "LatencyHistory",
+    "Router",
+    "RoutingDecision",
     "classify_prompt",
     "estimate_tokens",
     "pareto_frontier",

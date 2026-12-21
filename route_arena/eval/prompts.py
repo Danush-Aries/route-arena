@@ -9,7 +9,6 @@ in well under a second.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
 
 
 @dataclass(frozen=True)
@@ -20,7 +19,7 @@ class EvalItem:
     reference: str
 
 
-EVAL_SET: List[EvalItem] = [
+EVAL_SET: list[EvalItem] = [
     # ---------------------------- code ---------------------------------- #
     EvalItem(
         "code-01", "code",
@@ -224,5 +223,5 @@ EVAL_SET: List[EvalItem] = [
 ]
 
 
-def items_by_category(category: str) -> List[EvalItem]:
+def items_by_category(category: str) -> list[EvalItem]:
     return [item for item in EVAL_SET if item.category == category]

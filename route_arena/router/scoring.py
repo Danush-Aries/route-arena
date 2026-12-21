@@ -7,10 +7,9 @@ Everything here is pure and deterministic so it is trivially testable.
 from __future__ import annotations
 
 import math
-import re
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Deque, Dict, List, Sequence
 
 from route_arena.models import CATEGORIES, ModelSpec
 
@@ -21,7 +20,7 @@ from route_arena.models import CATEGORIES, ModelSpec
 # Keyword signals per category. Deliberately simple and inspectable — a real
 # system would swap this for an embedding classifier, but the router contract
 # (prompt -> category) stays identical.
-_CATEGORY_KEYWORDS: Dict[str, Sequence[str]] = {
+_CATEGORY_KEYWORDS: dict[str, Sequence[str]] = {
     "code": (
         "code", "function", "python", "javascript", "bug", "class", "algorithm",
         "implement", "compile", "refactor", "api", "regex", "sql", "linked list",
@@ -48,7 +47,7 @@ def classify_prompt(prompt: str) -> str:
     Falls back to "reasoning" (the most general bucket) when no signal fires.
     """
     text = prompt.lower()
-    scores: Dict[str, int] = {c: 0 for c in CATEGORIES}
+    scores: dict[str, int] = {c: 0 for c in CATEGORIES}
     for category, keywords in _CATEGORY_KEYWORDS.items():
         for kw in keywords:
             if kw in text:
@@ -59,7 +58,7 @@ def classify_prompt(prompt: str) -> str:
 
 # Expected completion length (in tokens) per category. Cost/latency estimates
 # depend on how much output a category typically demands.
-_EXPECTED_OUTPUT_TOKENS: Dict[str, int] = {
+_EXPECTED_OUTPUT_TOKENS: dict[str, int] = {
     "code": 350,
     "summarization": 180,
     "reasoning": 400,
@@ -92,7 +91,7 @@ class LatencyHistory:
     """
 
     window: int = 50
-    _samples: Dict[str, Deque[float]] = field(default_factory=dict)
+    _samples: dict[str, deque[float]] = field(default_factory=dict)
 
     def record(self, model: str, latency_ms: float) -> None:
         buf = self._samples.setdefault(model, deque(maxlen=self.window))
@@ -143,7 +142,7 @@ class Candidate:
         return self.spec.name
 
 
-def _minmax(values: Sequence[float], higher_is_better: bool) -> List[float]:
+def _minmax(values: Sequence[float], higher_is_better: bool) -> list[float]:
     """Min-max normalize to [0,1]. When higher_is_better is False the scale is
     inverted so that a *lower* raw value yields a *higher* score.
 
@@ -160,7 +159,7 @@ def _minmax(values: Sequence[float], higher_is_better: bool) -> List[float]:
     return out
 
 
-def normalize_candidates(candidates: List[Candidate]) -> None:
+def normalize_candidates(candidates: list[Candidate]) -> None:
     """Populate cost/latency/quality scores in place (all higher-is-better)."""
     cost_scores = _minmax([c.cost_usd for c in candidates], higher_is_better=False)
     lat_scores = _minmax([c.latency_ms for c in candidates], higher_is_better=False)
@@ -196,12 +195,12 @@ def _dominates(a: Candidate, b: Candidate) -> bool:
     return not_worse and strictly_better
 
 
-def pareto_frontier(candidates: List[Candidate]) -> List[Candidate]:
+def pareto_frontier(candidates: list[Candidate]) -> list[Candidate]:
     """Return the non-dominated candidates (the cost/quality/latency frontier).
 
     Order is preserved from the input list.
     """
-    frontier: List[Candidate] = []
+    frontier: list[Candidate] = []
     for cand in candidates:
         if any(_dominates(other, cand) for other in candidates if other is not cand):
             continue

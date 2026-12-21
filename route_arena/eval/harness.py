@@ -11,7 +11,6 @@ import json
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List
 
 from route_arena.eval.prompts import EVAL_SET
 from route_arena.eval.scorer import score_response
@@ -30,8 +29,8 @@ def to_elo(mean_score: float) -> float:
 
 @dataclass
 class EvalReport:
-    quality: Dict[str, Dict[str, float]]  # model -> category -> elo
-    raw_scores: Dict[str, Dict[str, float]]  # model -> category -> mean [0,1]
+    quality: dict[str, dict[str, float]]  # model -> category -> elo
+    raw_scores: dict[str, dict[str, float]]  # model -> category -> mean [0,1]
 
     def to_json(self) -> str:
         return json.dumps(
@@ -43,15 +42,15 @@ class EvalReport:
 
 def run_eval() -> EvalReport:
     """Run the offline eval for every model/category and aggregate scores."""
-    quality: Dict[str, Dict[str, float]] = {}
-    raw: Dict[str, Dict[str, float]] = {}
+    quality: dict[str, dict[str, float]] = {}
+    raw: dict[str, dict[str, float]] = {}
 
     for spec in all_models():
         quality[spec.name] = {}
         raw[spec.name] = {}
         for category in CATEGORIES:
             items = [it for it in EVAL_SET if it.category == category]
-            scores: List[float] = []
+            scores: list[float] = []
             for item in items:
                 prediction = mock_response(
                     spec.name, category, item.prompt, item.reference

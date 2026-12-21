@@ -12,7 +12,6 @@ No external dependencies; deterministic and fast.
 from __future__ import annotations
 
 import re
-from typing import List
 
 _WORD_RE = re.compile(r"[A-Za-z0-9_]+")
 
@@ -21,7 +20,7 @@ def _normalize(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-def _tokens(text: str) -> List[str]:
+def _tokens(text: str) -> list[str]:
     return _WORD_RE.findall(text.lower())
 
 

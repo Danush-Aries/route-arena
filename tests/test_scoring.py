@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
 from route_arena.models import all_models
 from route_arena.router.scoring import (
     Candidate,

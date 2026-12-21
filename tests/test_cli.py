@@ -44,3 +44,48 @@ def test_cli_arena_custom_strategies(capsys):
     out = capsys.readouterr().out
     assert rc == 0
     assert "balanced" in out
+
+
+def test_literal_markup_in_prompt(capsys, monkeypatch):
+    from route_arena import cli
+
+    prompt = "explain [bold]this[/bold] [/unknown] :heart:"
+    for console in (cli._console, None):
+        monkeypatch.setattr(cli, "_console", console)
+        for cmd in ("route", "arena"):
+            assert main([cmd, prompt]) == 0
+            assert prompt in capsys.readouterr().out
+
+
+def test_arena_previews_mock_body(capsys):
+    assert main(["arena", "Write a haiku"]) == 0
+    assert "Offline mock:" in capsys.readouterr().out
+
+
+def test_key_does_not_imply_live_completion(monkeypatch):
+    from route_arena import providers
+    from route_arena.arena import run_arena
+
+    def unavailable(*args):
+        raise TimeoutError("provider unavailable")
+
+    monkeypatch.setattr(providers, "_complete_live", unavailable)
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-test")
+    result = run_arena("hello", "balanced", "balanced")
+    assert result.mode == "mock"
+    assert "tie" in result.verdict.lower()
+
+
+def test_mixed_completion_sources(monkeypatch):
+    from route_arena import arena
+    from route_arena.providers import Completion
+
+    modes = iter(("live", "mock"))
+
+    def complete(model, *args, **kwargs):
+        return Completion(model, "sample", 100, next(modes))
+
+    monkeypatch.setattr(arena, "complete", complete)
+    result = arena.run_arena("hello")
+    assert result.mode == "mixed"

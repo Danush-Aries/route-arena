@@ -8,11 +8,10 @@ to audit and update.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List
 
 # Prompt categories the router understands. Quality is tracked per-category
 # because a model that is great at code may be mediocre at summarization.
-CATEGORIES: List[str] = ["code", "summarization", "reasoning", "extraction"]
+CATEGORIES: list[str] = ["code", "summarization", "reasoning", "extraction"]
 
 
 @dataclass(frozen=True)
@@ -44,7 +43,7 @@ class ModelSpec:
 
 
 # The candidate pool the router chooses between.
-_SPECS: List[ModelSpec] = [
+_SPECS: list[ModelSpec] = [
     ModelSpec("gpt-4o", "openai", 2.50, 10.00, 1400, 128_000),
     ModelSpec("gpt-4o-mini", "openai", 0.15, 0.60, 700, 128_000),
     ModelSpec("claude-sonnet", "anthropic", 3.00, 15.00, 1600, 200_000),
@@ -52,9 +51,9 @@ _SPECS: List[ModelSpec] = [
     ModelSpec("llama-3-70b", "meta", 0.59, 0.79, 900, 8_000),
 ]
 
-MODEL_REGISTRY: Dict[str, ModelSpec] = {spec.name: spec for spec in _SPECS}
+MODEL_REGISTRY: dict[str, ModelSpec] = {spec.name: spec for spec in _SPECS}
 
 
-def all_models() -> List[ModelSpec]:
+def all_models() -> list[ModelSpec]:
     """Return the candidate models in a stable order."""
     return list(_SPECS)
